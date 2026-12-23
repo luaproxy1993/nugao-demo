@@ -7940,5 +7940,431 @@ listen(window,'resize',fit);fit();render();
 
 </script>
 
+<script id="krhs-v5-guide-quicksand">
+// =====================================================================
+// KRHS V5 · 开场漫画 多层动态卷轴循环 + 流沙星尘粒子 (pure frontend, Shadow DOM #guide)
+// =====================================================================
+(function initGuideQuicksand() {
+  const guide = document.getElementById('guide');
+  if (!guide || !guide.shadowRoot || guide.__qsInit) return;
+  guide.__qsInit = true;
+  const root = guide.shadowRoot;
+  const phone = root.getElementById('phone');
+  const scene = root.getElementById('scene');
+  if (!phone || !scene) return;
+
+  const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
+  const ac = new AbortController();
+  const sig = { signal: ac.signal };
+  const QS = window.__QS = {
+    alive: true, rafId: 0, frames: 0, running: false, active: false, reduced: reduceMQ.matches,
+    particles: 0, drawn: 0, bursts: 0, transitions: 0, tilt: { x: 0, y: 0 }, impulse: { x: 0, y: 0 },
+    canvas: null, dpr: 1, lastKey: null, stoppedAt: null, stopReason: null,
+  };
+
+  // ---------- styles (must live inside the Shadow DOM) ----------
+  const styleEl = document.createElement('style');
+  styleEl.id = 'qs-style';
+  styleEl.textContent = "\n/* ===== KRHS V5 · 开场漫画 多层动态卷轴 + 流沙星尘 ===== */\n.qs-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .55s ease}\n.qs-layer.qs-on{opacity:1}\n.qs-back{z-index:0}\n.qs-front{z-index:2}\n.qs-l0a,.qs-l0b,.qs-glow,.qs-glass,.qs-vig,.qs-wipe,.qs-edge{position:absolute;pointer-events:none}\n/* Layer 0: deep backdrop scroll loop (slow light caustics + sand-dune ribbons + bokeh) */\n.qs-l0a{inset:-22%;\n  background:\n    radial-gradient(ellipse 60% 22% at 30% 30%,rgba(255,214,140,.42),transparent 70%),\n    radial-gradient(ellipse 55% 20% at 75% 62%,rgba(255,170,215,.42),transparent 70%),\n    radial-gradient(ellipse 70% 18% at 45% 85%,rgba(190,170,255,.40),transparent 70%),\n    repeating-linear-gradient(118deg,transparent 0 46px,rgba(255,226,160,.30) 62px,rgba(255,255,255,.22) 68px,transparent 90px,transparent 150px);\n  background-size:auto,auto,auto, 320px 320px;\n  mix-blend-mode:screen;filter:blur(6px);opacity:.22;\n  animation:qsScrollA 26s linear infinite;\n  transform:translate3d(calc(var(--qs-bx,0) * 1px),calc(var(--qs-by,0) * 1px),0)}\n.qs-l0b{inset:-22%;\n  background-image:\n    radial-gradient(circle at 12% 18%,rgba(255,245,215,.7) 0 1.5px,transparent 4px),\n    radial-gradient(circle at 62% 8%,rgba(255,220,240,.6) 0 2px,transparent 5px),\n    radial-gradient(circle at 84% 40%,rgba(255,236,190,.65) 0 1.5px,transparent 4px),\n    radial-gradient(circle at 30% 55%,rgba(220,205,255,.6) 0 2.5px,transparent 6px),\n    radial-gradient(circle at 70% 78%,rgba(255,245,215,.65) 0 1.5px,transparent 4px),\n    radial-gradient(circle at 18% 88%,rgba(255,210,230,.6) 0 2px,transparent 5px),\n    radial-gradient(circle at 50% 32%,rgba(255,250,230,.6) 0 1px,transparent 3px);\n  background-size:230px 260px;\n  mix-blend-mode:screen;opacity:.45;\n  animation:qsScrollB 34s linear infinite;\n  transform:translate3d(calc(var(--qs-bx,0) * 1.6px),calc(var(--qs-by,0) * 1.6px),0)}\n@keyframes qsScrollA{from{background-position:0 0,0 0,0 0,0 0}to{background-position:0 0,0 0,0 0,320px -320px}}\n@keyframes qsScrollB{from{background-position:0 0}to{background-position:-230px 260px}}\n.qs-glow{inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(255,236,200,.05),transparent 65%);mix-blend-mode:screen}\n/* Layer 2 canvas */\n.qs-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}\n/* Layer 3: liquid-glass diagonal specular + gilded vignette */\n.qs-glass{inset:-10%;mix-blend-mode:screen;opacity:.7;\n  background:linear-gradient(118deg,transparent 36%,rgba(255,255,255,.05) 43%,rgba(255,246,220,.26) 49%,rgba(255,220,245,.16) 52%,rgba(200,230,255,.10) 55%,transparent 62%);\n  background-size:260% 260%;\n  animation:qsGlass 9s ease-in-out infinite;\n  transform:translate3d(calc(var(--qs-gx,0) * 1px),calc(var(--qs-gy,0) * 1px),0)}\n@keyframes qsGlass{0%{background-position:120% 0}50%{background-position:-20% 100%}100%{background-position:120% 0}}\n.qs-vig{inset:0;\n  box-shadow:inset 0 0 0 1.5px rgba(255,224,160,.55),inset 0 0 0 3px rgba(255,200,140,.12),inset 0 0 60px rgba(90,50,40,.16),inset 0 0 120px rgba(70,40,50,.08);\n  background:linear-gradient(180deg,rgba(255,226,170,.10),transparent 8%,transparent 92%,rgba(255,210,150,.10))}\n.qs-edge{left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(255,232,180,.0) 10%,rgba(255,236,190,.75) 50%,rgba(255,232,180,0) 90%,transparent);opacity:.7}\n.qs-edge.t{top:0}.qs-edge.b{bottom:0}\n/* sand-curtain wipe transition */\n.qs-wipe{inset:-5% -30%;opacity:0;\n  background:linear-gradient(105deg,transparent 30%,rgba(255,214,140,.0) 38%,rgba(255,226,160,.55) 46%,rgba(255,250,230,.85) 50%,rgba(255,196,225,.55) 54%,rgba(255,214,140,0) 62%,transparent 70%);\n  mix-blend-mode:screen;transform:translate3d(-70%,0,0)}\n.qs-wipe.run{animation:qsWipe .85s cubic-bezier(.3,.7,.3,1) both}\n@keyframes qsWipe{0%{opacity:0;transform:translate3d(-75%,0,0)}18%{opacity:1}80%{opacity:.9}100%{opacity:0;transform:translate3d(75%,0,0)}}\n/* Layer 1: comic art multi-plane drift (individual transform props compose with swipe transform) */\n#scene > .intro, #scene > .charmStory > .charmArt, #scene > .charmStory > .charmBleed, #scene > .charmAction .charmArt{\n  scale:1.045;\n  translate:calc(var(--qs-mx,0) * 1px) calc(var(--qs-my,0) * 1px);\n  rotate:calc(var(--qs-mr,0) * 1deg);\n  will-change:translate,scale}\n#scene > .charmStory > .charmBleed{scale:1.12}\n#scene > .intro.qs-kb, #scene > .charmStory .charmArt.qs-kb{animation:qsKB 22s ease-in-out infinite alternate}\n#scene > .charmStory .charmBleed.qs-kb{animation:qsKBb 26s ease-in-out infinite alternate}\n@keyframes qsKB{from{scale:1.04}to{scale:1.085}}\n@keyframes qsKBb{from{scale:1.10}to{scale:1.16}}\n/* acrylic sheen sweep across the art itself (流沙亚克力立牌) */\n#scene > .intro::before, #scene > .charmStory::before{\n  content:\"\";position:absolute;inset:0;pointer-events:none;z-index:0;mix-blend-mode:soft-light;\n  background:linear-gradient(112deg,transparent 38%,rgba(255,255,255,.32) 48%,rgba(255,240,210,.22) 51%,transparent 60%);\n  background-size:300% 100%;animation:qsSheen 7.5s ease-in-out infinite}\n@keyframes qsSheen{0%{background-position:130% 0}55%,100%{background-position:-40% 0}}\n#scene > .charmStory > .charmDialogue{z-index:1}\n@media (prefers-reduced-motion:reduce){\n  .qs-l0a,.qs-l0b,.qs-glass,#scene > .intro::before,#scene > .charmStory::before,#scene > .intro.qs-kb,#scene > .charmStory .charmArt.qs-kb,#scene > .charmStory .charmBleed.qs-kb{animation:none!important}\n  .qs-wipe.run{animation:none!important}\n}\n";
+  root.appendChild(styleEl);
+
+  // ---------- DOM layers ----------
+  const mk = (cls, parent) => { const d = document.createElement('div'); d.className = cls; d.setAttribute('aria-hidden', 'true'); parent.appendChild(d); return d; };
+  const back = document.createElement('div'); back.className = 'qs-layer qs-back'; back.setAttribute('aria-hidden', 'true');
+  mk('qs-l0a', back); mk('qs-l0b', back); mk('qs-glow', back);
+  phone.insertBefore(back, scene.nextSibling);
+
+  const front = document.createElement('div'); front.className = 'qs-layer qs-front'; front.setAttribute('aria-hidden', 'true');
+  const canvas = document.createElement('canvas'); canvas.className = 'qs-canvas'; canvas.setAttribute('aria-hidden', 'true'); front.appendChild(canvas);
+  mk('qs-glass', front); mk('qs-vig', front); mk('qs-edge t', front); mk('qs-edge b', front);
+  const wipe = mk('qs-wipe', front);
+  phone.insertBefore(front, root.getElementById('dwModal') || null);
+  QS.canvas = canvas;
+  const ctx = canvas.getContext('2d');
+
+  // ---------- sprites ----------
+  function sprite(size, draw) { const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size); return c; }
+  const PAL = {
+    gold: ['255,214,120', '255,236,180'],
+    champ: ['255,244,214', '255,250,236'],
+    pink: ['255,186,222', '255,214,236'],
+    lav: ['206,190,255', '228,220,255'],
+    white: ['255,255,255', '255,255,255'],
+  };
+  const grains = {};
+  for (const k in PAL) {
+    grains[k] = sprite(32, (g, s) => {
+      const c = s / 2;
+      const r = g.createRadialGradient(c, c, 0, c, c, c);
+      r.addColorStop(0, 'rgba(255,255,255,1)');
+      r.addColorStop(0.2, 'rgba(' + PAL[k][1] + ',1)');
+      r.addColorStop(0.32, 'rgba(' + PAL[k][0] + ',.8)');
+      r.addColorStop(0.5, 'rgba(' + PAL[k][0] + ',.12)');
+      r.addColorStop(1, 'rgba(' + PAL[k][0] + ',0)');
+      g.fillStyle = r; g.fillRect(0, 0, s, s);
+    });
+  }
+  // micro glitter: tiny crisp square/diamond facets
+  const micro = ['gold', 'champ', 'pink', 'lav', 'white'].map(k => sprite(16, (g, s) => {
+    const c = s / 2;
+    g.fillStyle = 'rgba(' + PAL[k][0] + ',.35)'; g.fillRect(c - 4, c - 4, 8, 8);
+    g.fillStyle = 'rgba(' + PAL[k][1] + ',1)';
+    g.beginPath(); g.moveTo(c, c - 3.2); g.lineTo(c + 2.6, c); g.lineTo(c, c + 3.2); g.lineTo(c - 2.6, c); g.closePath(); g.fill();
+  }));
+  // flakes: small sakura-gold petals / iridescent sequins
+  const flakes = ['gold', 'pink', 'lav', 'champ'].map(k => sprite(48, (g, s) => {
+    const c = s / 2;
+    const halo = g.createRadialGradient(c, c, 0, c, c, c);
+    halo.addColorStop(0, 'rgba(' + PAL[k][1] + ',.45)');
+    halo.addColorStop(0.55, 'rgba(' + PAL[k][0] + ',.12)');
+    halo.addColorStop(1, 'rgba(' + PAL[k][0] + ',0)');
+    g.fillStyle = halo; g.fillRect(0, 0, s, s);
+    g.save(); g.translate(c, c); g.rotate(Math.PI / 5);
+    const body = g.createLinearGradient(-c * .5, -c * .3, c * .5, c * .3);
+    body.addColorStop(0, 'rgba(255,255,255,.95)');
+    body.addColorStop(0.45, 'rgba(' + PAL[k][0] + ',.9)');
+    body.addColorStop(1, 'rgba(' + PAL[k][1] + ',.45)');
+    g.fillStyle = body;
+    g.beginPath(); g.moveTo(-c * .5, 0); g.quadraticCurveTo(-c * .1, -c * .36, c * .5, -c * .05); g.quadraticCurveTo(c * .2, c * .05, c * .42, c * .12); g.quadraticCurveTo(-c * .1, c * .34, -c * .5, 0); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-c * .4, 0); g.lineTo(c * .4, 0); g.stroke();
+    g.restore();
+  }));
+  // star glints with long thin rays
+  const stars = sprite(64, (g, s) => {
+    const c = s / 2;
+    const halo = g.createRadialGradient(c, c, 0, c, c, c * .55);
+    halo.addColorStop(0, 'rgba(255,252,240,1)'); halo.addColorStop(.25, 'rgba(255,226,160,.55)'); halo.addColorStop(1, 'rgba(255,214,140,0)');
+    g.fillStyle = halo; g.fillRect(0, 0, s, s);
+    const ray = (ang, len, wdt) => { g.save(); g.translate(c, c); g.rotate(ang); const lg = g.createLinearGradient(-len, 0, len, 0); lg.addColorStop(0, 'rgba(255,240,200,0)'); lg.addColorStop(.5, 'rgba(255,255,250,.95)'); lg.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = lg; g.beginPath(); g.moveTo(-len, 0); g.lineTo(0, -wdt); g.lineTo(len, 0); g.lineTo(0, wdt); g.closePath(); g.fill(); g.restore(); };
+    ray(0, c * .95, 1.4); ray(Math.PI / 2, c * .95, 1.4); ray(Math.PI / 4, c * .45, .9); ray(-Math.PI / 4, c * .45, .9);
+  });
+
+  const SAND = {
+    gold: ['214,150,40', '255,214,110'],
+    champ: ['222,176,96', '255,236,190'],
+    pink: ['226,110,170', '255,180,215'],
+    lav: ['150,116,226', '206,186,255'],
+    white: ['236,190,110', '255,246,220'],
+  };
+  const sandMicro = ['gold', 'gold', 'champ', 'pink', 'lav'].map(k => sprite(16, (g, s) => {
+    const c = s / 2;
+    g.fillStyle = 'rgba(' + SAND[k][0] + ',.28)'; g.beginPath(); g.arc(c, c, 5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(' + SAND[k][0] + ',.95)';
+    g.beginPath(); g.moveTo(c, c - 3.4); g.lineTo(c + 2.8, c); g.lineTo(c, c + 3.4); g.lineTo(c - 2.8, c); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,245,.95)'; g.fillRect(c - 0.9, c - 1.6, 1.6, 1.6);
+  }));
+  const sandGrains = ['gold', 'gold', 'champ', 'pink', 'lav', 'white'].map(k => sprite(32, (g, s) => {
+    const c = s / 2;
+    const r = g.createRadialGradient(c, c, 0, c, c, c);
+    r.addColorStop(0, 'rgba(255,255,250,1)');
+    r.addColorStop(0.18, 'rgba(' + SAND[k][1] + ',1)');
+    r.addColorStop(0.34, 'rgba(' + SAND[k][0] + ',.85)');
+    r.addColorStop(0.55, 'rgba(' + SAND[k][0] + ',.15)');
+    r.addColorStop(1, 'rgba(' + SAND[k][0] + ',0)');
+    g.fillStyle = r; g.fillRect(0, 0, s, s);
+  }));
+  const sandStars = sprite(64, (g, s) => {
+    const c = s / 2;
+    const halo = g.createRadialGradient(c, c, 0, c, c, c * .5);
+    halo.addColorStop(0, 'rgba(255,250,235,.95)'); halo.addColorStop(.3, 'rgba(240,186,80,.45)'); halo.addColorStop(1, 'rgba(214,150,40,0)');
+    g.fillStyle = halo; g.fillRect(0, 0, s, s);
+    const ray = (ang, len, wdt) => { g.save(); g.translate(c, c); g.rotate(ang); const lg = g.createLinearGradient(-len, 0, len, 0); lg.addColorStop(0, 'rgba(222,160,50,0)'); lg.addColorStop(.5, 'rgba(255,250,235,1)'); lg.addColorStop(1, 'rgba(222,160,50,0)'); g.fillStyle = lg; g.beginPath(); g.moveTo(-len, 0); g.lineTo(0, -wdt); g.lineTo(len, 0); g.lineTo(0, wdt); g.closePath(); g.fill(); g.restore(); };
+    g.save(); g.globalAlpha = .55; g.strokeStyle = 'rgba(200,140,40,.0)'; g.restore();
+    ray(0, c * .95, 1.6); ray(Math.PI / 2, c * .95, 1.6); ray(Math.PI / 4, c * .45, 1); ray(-Math.PI / 4, c * .45, 1);
+    g.fillStyle = 'rgba(214,150,40,.35)';
+  });
+
+  // ---------- sizing ----------
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    const w = phone.clientWidth || 390, h = phone.clientHeight || 844;
+    const d = Math.min(window.devicePixelRatio || 1, 2);
+    if (w === W && h === H && d === DPR) return;
+    W = w; H = h; DPR = d; QS.dpr = d;
+    canvas.width = Math.round(w * d); canvas.height = Math.round(h * d);
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    if (QS.reduced || !QS.running) drawStatic();
+  }
+
+  // ---------- particles: 3 depth strata ----------
+  const P = [];
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const grainKeys = ['gold', 'gold', 'champ', 'champ', 'pink', 'lav', 'white'];
+  function spawn(kind, anywhere) {
+    const p = { kind };
+    if (kind === 0) { // far fine sand
+      p.size = rnd(1.3, 2.6); p.vy = rnd(10, 20); p.alpha = rnd(.45, .8); p.sprite = micro[(Math.random() * micro.length) | 0]; p.depth = .35;
+    } else if (kind === 1) { // mid glitter
+      p.size = rnd(2.6, 4.6); p.vy = rnd(18, 32); p.alpha = rnd(.6, .95); p.sprite = grains[Math.random() < .7 ? ['gold','gold','champ','champ'][(Math.random()*4)|0] : ['pink','lav','white'][(Math.random()*3)|0]]; p.depth = .7;
+    } else if (kind === 2) { // near flakes
+      p.size = rnd(9, 16); p.vy = rnd(24, 42); p.alpha = rnd(.55, .85); p.sprite = flakes[(Math.random() * flakes.length) | 0]; p.depth = 1.15;
+    } else { // near sparkle stars
+      p.size = rnd(10, 20); p.vy = rnd(14, 28); p.alpha = rnd(.65, 1); p.sprite = stars; p.depth = 1.3;
+    }
+    p.x = rnd(-20, W + 20);
+    p.y = anywhere ? rnd(-10, H + 10) : -rnd(6, 40);
+    p.vx = rnd(-6, 6); p.ivx = 0; p.ivy = 0;
+    p.ph = rnd(0, Math.PI * 2); p.ph2 = rnd(0, Math.PI * 2);
+    p.tw = rnd(1.2, 3.2); p.rot = rnd(0, Math.PI * 2); p.vr = rnd(-1.2, 1.2);
+    p.life = 1;
+    p.sprAdd = p.sprite;
+    if (kind === 0) p.sprSand = sandMicro[(Math.random() * sandMicro.length) | 0];
+    else if (kind === 1) p.sprSand = sandGrains[(Math.random() * sandGrains.length) | 0];
+    else if (kind === 3) p.sprSand = sandStars;
+    else p.sprSand = p.sprite;
+    return p;
+  }
+  function seed() {
+    P.length = 0;
+    const area = (W * H) / (390 * 844);
+    const counts = [Math.round(260 * area), Math.round(90 * area), Math.round(14 * area), Math.round(12 * area)];
+    for (let k = 0; k < 4; k++) for (let i = 0; i < counts[k]; i++) P.push(spawn(k, true));
+    QS.particles = P.length;
+  }
+
+  // burst particles (transition)
+  const B = [];
+  function burst(cx, cy, n, power) {
+    for (let i = 0; i < n; i++) {
+      const a = rnd(0, Math.PI * 2), sp = rnd(.25, 1) * power;
+      const kind = Math.random() < .25 ? 3 : Math.random() < .45 ? 2 : 1;
+      const p = spawn(kind, true);
+      p.x = cx + rnd(-W * .35, W * .35); p.y = cy + rnd(-H * .3, H * .3);
+      p.ivx = Math.cos(a) * sp; p.ivy = Math.sin(a) * sp - power * .25;
+      p.life = rnd(.7, 1.25); p.burst = true; p.alpha = Math.min(1, p.alpha + .15);
+      B.push(p);
+    }
+    QS.bursts++;
+  }
+
+  // ---------- interaction state ----------
+  let tx = 0, ty = 0, cx = 0, cy = 0;        // target & smoothed tilt (-1..1)
+  let impX = 0, impY = 0;                     // particle impulse
+  let lastPX = null, lastPY = null, lastPT = 0;
+  const tiltSmooth = { x: 0, y: 0 };
+  function setTarget(nx, ny) { tx = Math.max(-1, Math.min(1, nx)); ty = Math.max(-1, Math.min(1, ny)); }
+  function onPointer(e) {
+    const r = phone.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+    const ny = ((e.clientY - r.top) / r.height) * 2 - 1;
+    if (e.pointerType === 'mouse' || e.buttons || e.type === 'pointerdown') setTarget(nx, ny);
+    const now = performance.now();
+    if (lastPX != null && now - lastPT < 120) {
+      const k = e.pointerType === 'mouse' ? .35 : .9;
+      impX += (e.clientX - lastPX) * k; impY += (e.clientY - lastPY) * k;
+      impX = Math.max(-260, Math.min(260, impX)); impY = Math.max(-260, Math.min(260, impY));
+    }
+    lastPX = e.clientX; lastPY = e.clientY; lastPT = now;
+  }
+  phone.addEventListener('pointermove', onPointer, { passive: true, ...sig });
+  phone.addEventListener('pointerdown', onPointer, { passive: true, ...sig });
+  phone.addEventListener('pointerleave', () => { if (!orientActive) setTarget(0, 0); lastPX = null; }, { passive: true, ...sig });
+  let orientActive = false, oBase = null;
+  window.addEventListener('deviceorientation', (e) => {
+    if (e.gamma == null || e.beta == null) return;
+    if (!oBase) oBase = { g: e.gamma, b: e.beta };
+    orientActive = true;
+    setTarget((e.gamma - oBase.g) / 22, (e.beta - oBase.b) / 22);
+  }, { passive: true, ...sig });
+
+  // ---------- parallax application ----------
+  const artSel = '#scene > .intro, #scene > .charmStory > .charmArt, #scene > .charmStory > .charmBleed, #scene > .charmAction .charmArt';
+  let t0 = performance.now(), last = t0;
+  function applyParallax(t) {
+    const driftX = Math.sin(t * 0.21) * 3.2, driftY = Math.cos(t * 0.16) * 4.0;
+    const mx = -cx * 9 + driftX, my = -cy * 7 + driftY;
+    guide.style.setProperty('--qs-mx', mx.toFixed(2));
+    guide.style.setProperty('--qs-my', my.toFixed(2));
+    guide.style.setProperty('--qs-mr', (-cx * 0.55 + Math.sin(t * 0.13) * .25).toFixed(3));
+    guide.style.setProperty('--qs-bx', (cx * 16 + Math.sin(t * 0.1) * 6).toFixed(2));
+    guide.style.setProperty('--qs-by', (cy * 12).toFixed(2));
+    guide.style.setProperty('--qs-gx', (-cx * 26).toFixed(2));
+    guide.style.setProperty('--qs-gy', (-cy * 14).toFixed(2));
+    QS.tilt.x = +cx.toFixed(3); QS.tilt.y = +cy.toFixed(3);
+  }
+
+  function drawParticle(p, t, dt) {
+    let a = p.alpha;
+    const tw = 0.55 + 0.45 * Math.sin(t * p.tw + p.ph2);
+    if (p.kind >= 1) a *= (p.kind === 3 ? (0.25 + 0.75 * tw * tw) : (0.55 + 0.45 * tw));
+    if (p.burst) a *= Math.max(0, Math.min(1, p.life));
+    if (a <= 0.01) return;
+    const s = p.kind === 0 ? p.size * 2.4 : p.kind === 1 ? p.size * 2.3 : p.size * 1.5;
+    ctx.globalAlpha = Math.min(1, a);
+    if (p.kind >= 2) {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      const sq = 0.55 + 0.45 * Math.abs(Math.cos(t * 1.3 + p.ph)); // flutter
+      ctx.scale(1, sq);
+      ctx.drawImage(p.sprSand || p.sprite, -s / 2, -s / 2, s, s);
+      ctx.restore();
+    } else {
+      ctx.drawImage((ctx.globalCompositeOperation === 'lighter' ? p.sprite : (p.sprSand || p.sprite)), p.x - s / 2, p.y - s / 2, s, s);
+    }
+    QS.drawn++;
+  }
+
+  function step(p, t, dt) {
+    // organic curl-ish currents
+    const n1 = Math.sin(p.y * 0.011 + t * 0.55 + p.ph) + 0.5 * Math.sin(p.x * 0.017 - t * 0.37);
+    const n2 = Math.cos(p.x * 0.009 - t * 0.42 + p.ph2);
+    const flow = p.kind === 0 ? 14 : p.kind === 1 ? 20 : 26;
+    p.ivx *= Math.pow(0.12, dt); p.ivy *= Math.pow(0.12, dt);
+    const gx = impX * p.depth, gy = impY * p.depth;
+    p.x += (p.vx + n1 * flow + gx * 1.6 + p.ivx + cx * 10 * p.depth) * dt;
+    p.y += (p.vy + n2 * flow * 0.35 + gy * 1.6 + p.ivy + cy * 6 * p.depth) * dt;
+    p.rot += p.vr * dt;
+    if (p.burst) { p.life -= dt * 0.9; return p.life > 0; }
+    if (p.y > H + 30) { Object.assign(p, spawn(p.kind, false)); }
+    else if (p.y < -50) { p.y = H + 20; }
+    if (p.x > W + 40) p.x = -30; else if (p.x < -40) p.x = W + 30;
+    return true;
+  }
+
+  // flowing quicksand ribbons: streams of glitter drifting along sine/curl currents (slow scroll-loop feel)
+  const RIBBONS = [
+    { y0: 0.22, amp: 46, k: 0.012, sp: 0.35, w: 34, n: 78, dir: 1, hue: '255,222,150' },
+    { y0: 0.55, amp: 60, k: 0.009, sp: -0.27, w: 42, n: 90, dir: -1, hue: '255,206,232' },
+    { y0: 0.80, amp: 38, k: 0.014, sp: 0.31, w: 30, n: 70, dir: 1, hue: '222,206,255' },
+  ].map(r => ({ ...r, pts: Array.from({ length: r.n }, () => ({ u: Math.random(), o: (Math.random() - .5), sp: 0.025 + Math.random() * 0.05, sz: 0.9 + Math.random() * 1.8, ph: Math.random() * 6.28, tw: 1.5 + Math.random() * 3 })) }));
+  function ribbonY(rb, x, t) { return rb.y0 * H + Math.sin(x * rb.k + t * rb.sp * 2 + rb.y0 * 9) * rb.amp + Math.sin(x * rb.k * 2.3 - t * 0.4) * rb.amp * 0.35 + cy * 10; }
+  function drawRibbons(t, dt) {
+    for (const rb of RIBBONS) {
+      // faint luminous band
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.beginPath();
+      for (let x = -10; x <= W + 10; x += 12) { const y = ribbonY(rb, x, t); if (x === -10) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      const grd = ctx.createLinearGradient(0, 0, W, 0);
+      grd.addColorStop(0, 'rgba(' + rb.hue + ',0)'); grd.addColorStop(.5, 'rgba(' + rb.hue + ',.07)'); grd.addColorStop(1, 'rgba(' + rb.hue + ',0)');
+      ctx.strokeStyle = grd; ctx.lineWidth = rb.w; ctx.lineCap = 'round'; ctx.globalAlpha = 1; ctx.stroke();
+      for (const q of rb.pts) {
+        q.u += q.sp * rb.dir * dt * (1 + impX * 0.002 * rb.dir);
+        if (q.u > 1.05) q.u -= 1.1; if (q.u < -0.05) q.u += 1.1;
+        const x = q.u * W + cx * 14;
+        const y = ribbonY(rb, x, t) + q.o * rb.w + Math.sin(t * 1.3 + q.ph) * 3;
+        const a = (0.55 + 0.45 * Math.pow(Math.sin(t * q.tw + q.ph) * .5 + .5, 2)) * (0.55 + 0.45 * (1 - Math.abs(q.o)));
+        const s = q.sz * 3.2;
+        ctx.globalAlpha = Math.min(1, a);
+        ctx.drawImage(sandMicro[(q.ph * 10 | 0) % sandMicro.length], x - s / 2, y - s / 2, s, s);
+        QS.drawn++;
+      }
+    }
+  }
+
+  function drawAll(t, dt, advance) {
+    ctx.globalCompositeOperation = 'source-over';
+    for (const p of P) { if (advance) step(p, t, dt); drawParticle(p, t, dt); }
+    for (let i = B.length - 1; i >= 0; i--) { const p = B[i]; if (advance && !step(p, t, dt)) { B.splice(i, 1); continue; } drawParticle(p, t, dt); }
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 1;
+    drawRibbons(t, advance ? dt : 0);
+    for (const p of P) if (p.kind !== 2) { const a0 = p.alpha; p.alpha = a0 * 0.55; drawParticle(p, t, dt); p.alpha = a0; }
+    for (const p of B) if (p.kind !== 2) { const a0 = p.alpha; p.alpha = a0 * 0.6; drawParticle(p, t, dt); p.alpha = a0; }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function drawStatic() {
+    if (!W) return;
+    ctx.clearRect(0, 0, W, H);
+    QS.drawn = 0;
+    drawAll(1.0, 0, false);
+  }
+
+  function frame(now) {
+    if (!QS.alive) return;
+    QS.rafId = requestAnimationFrame(frame);
+    QS.frames++;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const t = (now - t0) / 1000;
+    cx += (tx - cx) * Math.min(1, dt * 4.5); cy += (ty - cy) * Math.min(1, dt * 4.5);
+    impX *= Math.pow(0.05, dt); impY *= Math.pow(0.05, dt);
+    QS.impulse.x = +impX.toFixed(1); QS.impulse.y = +impY.toFixed(1);
+    if (!QS.active) return;
+    applyParallax(t);
+    ctx.clearRect(0, 0, W, H);
+    QS.drawn = 0;
+    drawAll(t, dt, true);
+  }
+
+  function startLoop() {
+    if (QS.running || QS.reduced || !QS.alive) return;
+    QS.running = true; last = performance.now();
+    QS.rafId = requestAnimationFrame(frame);
+  }
+  function stopLoop() { if (QS.rafId) cancelAnimationFrame(QS.rafId); QS.rafId = 0; QS.running = false; }
+
+  // ---------- comic state detection ----------
+  function comicKey() {
+    const intro = scene.querySelector(':scope > .intro');
+    if (intro) { const f = [...intro.classList].find(c => /^frame\d/.test(c)); return 'ng:' + (f || ''); }
+    const cs = scene.querySelector(':scope > .charmStory');
+    if (cs) { const f = [...cs.classList].find(c => /^charmS\d/.test(c)); return 'mm:' + (f || ''); }
+    if (scene.querySelector(':scope > .charmAction')) return 'mm:action';
+    return null;
+  }
+  function setActive(on) {
+    if (QS.active === on) return;
+    QS.active = on;
+    back.classList.toggle('qs-on', on);
+    front.classList.toggle('qs-on', on);
+    if (!on) { ctx.clearRect(0, 0, W, H); }
+    else if (QS.reduced) drawStatic();
+  }
+  function transition(key) {
+    QS.transitions++;
+    if (QS.reduced) return;
+    wipe.classList.remove('run'); void wipe.offsetWidth; wipe.classList.add('run');
+    burst(W / 2, H * 0.45, key && key.startsWith('mm') ? 46 : 40, 230);
+  }
+  let syncQueued = false;
+  function sync() {
+    syncQueued = false;
+    if (!QS.alive) return;
+    if (!guide.isConnected) return destroy('removed');
+    resize();
+    const key = comicKey();
+    root.querySelectorAll(artSel).forEach(el => el.classList.add('qs-kb'));
+    setActive(!!key);
+    if (key && QS.lastKey && key !== QS.lastKey) transition(key);
+    if (key) QS.lastKey = key; else if (!key) QS.lastKey = null;
+    if (QS.reduced) { stopLoop(); if (key) drawStatic(); }
+    else startLoop();
+  }
+  function queueSync() { if (!syncQueued) { syncQueued = true; queueMicrotask(sync); } }
+
+  const sceneObs = new MutationObserver(queueSync);
+  sceneObs.observe(scene, { childList: true });
+  const docObs = new MutationObserver(() => { if (!guide.isConnected) destroy('removed'); });
+  docObs.observe(document.documentElement, { childList: true, subtree: true });
+  const ro = new ResizeObserver(() => { resize(); if (!P.length) seed(); });
+  ro.observe(phone);
+  reduceMQ.addEventListener?.('change', () => { QS.reduced = reduceMQ.matches; if (QS.reduced) stopLoop(); queueSync(); }, sig);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopLoop(); else if (!QS.reduced && QS.alive) startLoop(); }, sig);
+
+  function destroy(reason) {
+    if (!QS.alive) return;
+    QS.alive = false; QS.active = false;
+    stopLoop();
+    ac.abort();
+    sceneObs.disconnect(); docObs.disconnect(); ro.disconnect();
+    back.remove(); front.remove(); styleEl.remove();
+    QS.stoppedAt = Date.now(); QS.stopReason = reason || 'destroy';
+    QS.rafAfterStop = 0;
+  }
+  QS.destroy = destroy;
+  QS.pixelSample = function () {
+    // count non-transparent pixels on the particle canvas (for QA)
+    try {
+      const d = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let n = 0, bright = 0;
+      for (let i = 3; i < d.length; i += 16) { if (d[i] > 12) n++; if (d[i] > 120) bright++; }
+      return { sampled: Math.ceil(d.length / 16), lit: n, bright, w: canvas.width, h: canvas.height };
+    } catch (e) { return { error: String(e) }; }
+  };
+
+  resize(); seed(); sync();
+})();
+
+</script>
 </body>
 </html>
