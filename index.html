@@ -7965,18 +7965,18 @@ listen(window,'resize',fit);fit();render();
   // ---------- styles (must live inside the Shadow DOM) ----------
   const styleEl = document.createElement('style');
   styleEl.id = 'qs-style';
-  styleEl.textContent = "\n/* ===== KRHS V5 · 开场漫画 多层动态卷轴 + 流沙星尘 ===== */\n.qs-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .55s ease}\n.qs-layer.qs-on{opacity:1}\n.qs-back{z-index:0}\n.qs-front{z-index:2}\n.qs-l0a,.qs-l0b,.qs-glow,.qs-glass,.qs-vig,.qs-wipe,.qs-edge{position:absolute;pointer-events:none}\n/* Layer 0: deep backdrop scroll loop (slow light caustics + sand-dune ribbons + bokeh) */\n.qs-l0a{inset:-22%;\n  background:\n    radial-gradient(ellipse 60% 22% at 30% 30%,rgba(255,214,140,.42),transparent 70%),\n    radial-gradient(ellipse 55% 20% at 75% 62%,rgba(255,170,215,.42),transparent 70%),\n    radial-gradient(ellipse 70% 18% at 45% 85%,rgba(190,170,255,.40),transparent 70%),\n    repeating-linear-gradient(118deg,transparent 0 46px,rgba(255,226,160,.30) 62px,rgba(255,255,255,.22) 68px,transparent 90px,transparent 150px);\n  background-size:auto,auto,auto, 320px 320px;\n  mix-blend-mode:screen;filter:blur(6px);opacity:.22;\n  animation:qsScrollA 26s linear infinite;\n  transform:translate3d(calc(var(--qs-bx,0) * 1px),calc(var(--qs-by,0) * 1px),0)}\n.qs-l0b{inset:-22%;\n  background-image:\n    radial-gradient(circle at 12% 18%,rgba(255,245,215,.7) 0 1.5px,transparent 4px),\n    radial-gradient(circle at 62% 8%,rgba(255,220,240,.6) 0 2px,transparent 5px),\n    radial-gradient(circle at 84% 40%,rgba(255,236,190,.65) 0 1.5px,transparent 4px),\n    radial-gradient(circle at 30% 55%,rgba(220,205,255,.6) 0 2.5px,transparent 6px),\n    radial-gradient(circle at 70% 78%,rgba(255,245,215,.65) 0 1.5px,transparent 4px),\n    radial-gradient(circle at 18% 88%,rgba(255,210,230,.6) 0 2px,transparent 5px),\n    radial-gradient(circle at 50% 32%,rgba(255,250,230,.6) 0 1px,transparent 3px);\n  background-size:230px 260px;\n  mix-blend-mode:screen;opacity:.45;\n  animation:qsScrollB 34s linear infinite;\n  transform:translate3d(calc(var(--qs-bx,0) * 1.6px),calc(var(--qs-by,0) * 1.6px),0)}\n@keyframes qsScrollA{from{background-position:0 0,0 0,0 0,0 0}to{background-position:0 0,0 0,0 0,320px -320px}}\n@keyframes qsScrollB{from{background-position:0 0}to{background-position:-230px 260px}}\n.qs-glow{inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(255,236,200,.05),transparent 65%);mix-blend-mode:screen}\n/* Layer 2 canvas */\n.qs-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}\n/* Layer 3: liquid-glass diagonal specular + gilded vignette */\n.qs-glass{inset:-10%;mix-blend-mode:screen;opacity:.7;\n  background:linear-gradient(118deg,transparent 36%,rgba(255,255,255,.05) 43%,rgba(255,246,220,.26) 49%,rgba(255,220,245,.16) 52%,rgba(200,230,255,.10) 55%,transparent 62%);\n  background-size:260% 260%;\n  animation:qsGlass 9s ease-in-out infinite;\n  transform:translate3d(calc(var(--qs-gx,0) * 1px),calc(var(--qs-gy,0) * 1px),0)}\n@keyframes qsGlass{0%{background-position:120% 0}50%{background-position:-20% 100%}100%{background-position:120% 0}}\n.qs-vig{inset:0;\n  box-shadow:inset 0 0 0 1.5px rgba(255,224,160,.55),inset 0 0 0 3px rgba(255,200,140,.12),inset 0 0 60px rgba(90,50,40,.16),inset 0 0 120px rgba(70,40,50,.08);\n  background:linear-gradient(180deg,rgba(255,226,170,.10),transparent 8%,transparent 92%,rgba(255,210,150,.10))}\n.qs-edge{left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(255,232,180,.0) 10%,rgba(255,236,190,.75) 50%,rgba(255,232,180,0) 90%,transparent);opacity:.7}\n.qs-edge.t{top:0}.qs-edge.b{bottom:0}\n/* sand-curtain wipe transition */\n.qs-wipe{inset:-5% -30%;opacity:0;\n  background:linear-gradient(105deg,transparent 30%,rgba(255,214,140,.0) 38%,rgba(255,226,160,.55) 46%,rgba(255,250,230,.85) 50%,rgba(255,196,225,.55) 54%,rgba(255,214,140,0) 62%,transparent 70%);\n  mix-blend-mode:screen;transform:translate3d(-70%,0,0)}\n.qs-wipe.run{animation:qsWipe .85s cubic-bezier(.3,.7,.3,1) both}\n@keyframes qsWipe{0%{opacity:0;transform:translate3d(-75%,0,0)}18%{opacity:1}80%{opacity:.9}100%{opacity:0;transform:translate3d(75%,0,0)}}\n/* Layer 1: comic art multi-plane drift (individual transform props compose with swipe transform) */\n#scene > .intro, #scene > .charmStory > .charmArt, #scene > .charmStory > .charmBleed, #scene > .charmAction .charmArt{\n  scale:1.045;\n  translate:calc(var(--qs-mx,0) * 1px) calc(var(--qs-my,0) * 1px);\n  rotate:calc(var(--qs-mr,0) * 1deg);\n  will-change:translate,scale}\n#scene > .charmStory > .charmBleed{scale:1.12}\n#scene > .intro.qs-kb, #scene > .charmStory .charmArt.qs-kb{animation:qsKB 22s ease-in-out infinite alternate}\n#scene > .charmStory .charmBleed.qs-kb{animation:qsKBb 26s ease-in-out infinite alternate}\n@keyframes qsKB{from{scale:1.04}to{scale:1.085}}\n@keyframes qsKBb{from{scale:1.10}to{scale:1.16}}\n/* acrylic sheen sweep across the art itself (流沙亚克力立牌) */\n#scene > .intro::before, #scene > .charmStory::before{\n  content:\"\";position:absolute;inset:0;pointer-events:none;z-index:0;mix-blend-mode:soft-light;\n  background:linear-gradient(112deg,transparent 38%,rgba(255,255,255,.32) 48%,rgba(255,240,210,.22) 51%,transparent 60%);\n  background-size:300% 100%;animation:qsSheen 7.5s ease-in-out infinite}\n@keyframes qsSheen{0%{background-position:130% 0}55%,100%{background-position:-40% 0}}\n#scene > .charmStory > .charmDialogue{z-index:1}\n@media (prefers-reduced-motion:reduce){\n  .qs-l0a,.qs-l0b,.qs-glass,#scene > .intro::before,#scene > .charmStory::before,#scene > .intro.qs-kb,#scene > .charmStory .charmArt.qs-kb,#scene > .charmStory .charmBleed.qs-kb{animation:none!important}\n  .qs-wipe.run{animation:none!important}\n}\n";
+  styleEl.textContent = "\n/* ===== KRHS V5.1 · 开场漫画 多层动态卷轴 + 流沙星尘（去闪烁版：无扫光、无混合模式、无背景位移动画） ===== */\n.qs-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .55s ease}\n.qs-layer.qs-on{opacity:1}\n.qs-back{z-index:0}\n.qs-front{z-index:2}\n.qs-l0a,.qs-glow,.qs-vig,.qs-wipe,.qs-edge{position:absolute;pointer-events:none}\n/* Layer 0: static subtle warm / sakura / lavender ambient tint */\n.qs-l0a{inset:0;\n  background:\n    radial-gradient(ellipse 70% 32% at 28% 24%,rgba(255,214,140,.10),transparent 72%),\n    radial-gradient(ellipse 65% 30% at 76% 60%,rgba(255,176,214,.08),transparent 72%),\n    radial-gradient(ellipse 80% 28% at 45% 88%,rgba(196,178,255,.08),transparent 72%)}\n.qs-glow{inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(255,236,200,.04),transparent 65%)}\n/* Layer 2 canvas: flowing golden quicksand streams, bokeh, stardust */\n.qs-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}\n/* Layer 3: completely static gilded frame vignette */\n.qs-vig{inset:0;\n  box-shadow:inset 0 0 0 1.5px rgba(255,224,160,.55),inset 0 0 0 3px rgba(255,200,140,.12),inset 0 0 60px rgba(90,50,40,.16),inset 0 0 120px rgba(70,40,50,.08);\n  background:linear-gradient(180deg,rgba(255,226,170,.10),transparent 8%,transparent 92%,rgba(255,210,150,.10))}\n.qs-edge{left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(255,232,180,0) 10%,rgba(255,236,190,.75) 50%,rgba(255,232,180,0) 90%,transparent);opacity:.7}\n.qs-edge.t{top:0}.qs-edge.b{bottom:0}\n/* sand-curtain wipe transition (one-shot, transform only, no blend mode) */\n.qs-wipe{inset:-5% -30%;opacity:0;\n  background:linear-gradient(105deg,transparent 30%,rgba(255,214,140,0) 38%,rgba(255,226,160,.40) 46%,rgba(255,250,230,.62) 50%,rgba(255,196,225,.40) 54%,rgba(255,214,140,0) 62%,transparent 70%);\n  transform:translate3d(-70%,0,0)}\n.qs-wipe.run{animation:qsWipe .85s cubic-bezier(.3,.7,.3,1) both}\n@keyframes qsWipe{0%{opacity:0;transform:translate3d(-75%,0,0)}18%{opacity:.9}80%{opacity:.8}100%{opacity:0;transform:translate3d(75%,0,0)}}\n/* Layer 1: comic art parallax — a single transform written by JS only when it changes */\n#scene > .intro, #scene > .charmStory > .charmArt, #scene > .charmStory > .charmBleed, #scene > .charmAction .charmArt{\n  transform:translate3d(0,0,0) scale(1.03)}\n#scene > .charmStory > .charmBleed{transform:translate3d(0,0,0) scale(1.07)}\n#scene > .charmStory > .charmDialogue{z-index:1}\n@media (prefers-reduced-motion:reduce){\n  .qs-wipe.run{animation:none!important}\n}\n";
   root.appendChild(styleEl);
 
   // ---------- DOM layers ----------
   const mk = (cls, parent) => { const d = document.createElement('div'); d.className = cls; d.setAttribute('aria-hidden', 'true'); parent.appendChild(d); return d; };
   const back = document.createElement('div'); back.className = 'qs-layer qs-back'; back.setAttribute('aria-hidden', 'true');
-  mk('qs-l0a', back); mk('qs-l0b', back); mk('qs-glow', back);
+  mk('qs-l0a', back); mk('qs-glow', back);
   phone.insertBefore(back, scene.nextSibling);
 
   const front = document.createElement('div'); front.className = 'qs-layer qs-front'; front.setAttribute('aria-hidden', 'true');
   const canvas = document.createElement('canvas'); canvas.className = 'qs-canvas'; canvas.setAttribute('aria-hidden', 'true'); front.appendChild(canvas);
-  mk('qs-glass', front); mk('qs-vig', front); mk('qs-edge t', front); mk('qs-edge b', front);
+  mk('qs-vig', front); mk('qs-edge t', front); mk('qs-edge b', front);
   const wipe = mk('qs-wipe', front);
   phone.insertBefore(front, root.getElementById('dwModal') || null);
   QS.canvas = canvas;
@@ -8171,23 +8171,27 @@ listen(window,'resize',fit);fit();render();
   // ---------- parallax application ----------
   const artSel = '#scene > .intro, #scene > .charmStory > .charmArt, #scene > .charmStory > .charmBleed, #scene > .charmAction .charmArt';
   let t0 = performance.now(), last = t0;
+  let lastPX2 = null, lastPY2 = null, lastArtKey = null;
   function applyParallax(t) {
-    const driftX = Math.sin(t * 0.21) * 3.2, driftY = Math.cos(t * 0.16) * 4.0;
+    const driftX = Math.sin(t * 0.21) * 2.4, driftY = Math.cos(t * 0.16) * 3.0;
     const mx = -cx * 9 + driftX, my = -cy * 7 + driftY;
-    guide.style.setProperty('--qs-mx', mx.toFixed(2));
-    guide.style.setProperty('--qs-my', my.toFixed(2));
-    guide.style.setProperty('--qs-mr', (-cx * 0.55 + Math.sin(t * 0.13) * .25).toFixed(3));
-    guide.style.setProperty('--qs-bx', (cx * 16 + Math.sin(t * 0.1) * 6).toFixed(2));
-    guide.style.setProperty('--qs-by', (cy * 12).toFixed(2));
-    guide.style.setProperty('--qs-gx', (-cx * 26).toFixed(2));
-    guide.style.setProperty('--qs-gy', (-cy * 14).toFixed(2));
     QS.tilt.x = +cx.toFixed(3); QS.tilt.y = +cy.toFixed(3);
+    const arts = root.querySelectorAll(artSel);
+    const artKey = [...arts].map(e => e.className).join('|');
+    if (lastPX2 != null && artKey === lastArtKey && Math.abs(mx - lastPX2) < 0.05 && Math.abs(my - lastPY2) < 0.05) return;
+    lastPX2 = mx; lastPY2 = my; lastArtKey = artKey;
+    const tr = 'translate3d(' + mx.toFixed(2) + 'px,' + my.toFixed(2) + 'px,0)';
+    arts.forEach(el => {
+      const s = el.classList.contains('charmBleed') ? 1.07 : 1.03;
+      el.style.transform = tr + ' scale(' + s + ')';
+    });
+    QS.styleWrites = (QS.styleWrites || 0) + 1;
   }
 
   function drawParticle(p, t, dt) {
     let a = p.alpha;
-    const tw = 0.55 + 0.45 * Math.sin(t * p.tw + p.ph2);
-    if (p.kind >= 1) a *= (p.kind === 3 ? (0.25 + 0.75 * tw * tw) : (0.55 + 0.45 * tw));
+    const tw = 0.72 + 0.28 * Math.sin(t * Math.min(p.tw, 1.1) + p.ph2);
+    if (p.kind >= 1) a *= (0.7 + 0.3 * tw);
     if (p.burst) a *= Math.max(0, Math.min(1, p.life));
     if (a <= 0.01) return;
     const s = p.kind === 0 ? p.size * 2.4 : p.kind === 1 ? p.size * 2.3 : p.size * 1.5;
@@ -8242,7 +8246,7 @@ listen(window,'resize',fit);fit();render();
         if (q.u > 1.05) q.u -= 1.1; if (q.u < -0.05) q.u += 1.1;
         const x = q.u * W + cx * 14;
         const y = ribbonY(rb, x, t) + q.o * rb.w + Math.sin(t * 1.3 + q.ph) * 3;
-        const a = (0.55 + 0.45 * Math.pow(Math.sin(t * q.tw + q.ph) * .5 + .5, 2)) * (0.55 + 0.45 * (1 - Math.abs(q.o)));
+        const a = (0.72 + 0.28 * Math.sin(t * Math.min(q.tw, 1.1) * 0.6 + q.ph)) * (0.6 + 0.4 * (1 - Math.abs(q.o)));
         const s = q.sz * 3.2;
         ctx.globalAlpha = Math.min(1, a);
         ctx.drawImage(sandMicro[(q.ph * 10 | 0) % sandMicro.length], x - s / 2, y - s / 2, s, s);
@@ -8323,8 +8327,7 @@ listen(window,'resize',fit);fit();render();
     if (!guide.isConnected) return destroy('removed');
     resize();
     const key = comicKey();
-    root.querySelectorAll(artSel).forEach(el => el.classList.add('qs-kb'));
-    setActive(!!key);
+        setActive(!!key);
     if (key && QS.lastKey && key !== QS.lastKey) transition(key);
     if (key) QS.lastKey = key; else if (!key) QS.lastKey = null;
     if (QS.reduced) { stopLoop(); if (key) drawStatic(); }
